@@ -1,6 +1,5 @@
 import React from "react";
 import useScrollTrigger from "@mui/material/useScrollTrigger";
-import { Slide, useTheme } from "@mui/material";
 
 interface ElevationScrollProps {
   children: React.ReactElement<any>;
