@@ -29,7 +29,7 @@ export default function TicketsPage() {
         <CardContent>
           <Typography variant="h5">Full Festival Pass</Typography>
           <Typography variant="body2" gutterBottom>
-            Access for the entire event (3 days).
+            Access for the entire event (2 days).
           </Typography>
           <Button variant="contained" color="secondary">
             Buy Now

@@ -71,6 +71,12 @@ const NavBar: React.FC<{ onScroll?: (id: string) => void }> = ({
             <Button color="inherit" component={RouterLink} to="/contact">
               Contact
             </Button>
+            <Button color="inherit" component={RouterLink} to="/partners">
+              Partners
+            </Button>
+            <Button color="inherit" component={RouterLink} to="/faq">
+              FAQ
+            </Button>
           </Box>
 
           {/* Mobile hamburger */}
@@ -118,6 +124,12 @@ const NavBar: React.FC<{ onScroll?: (id: string) => void }> = ({
             </ListItemButton>
             <ListItemButton component={RouterLink} to="/contact">
               <ListItemText primary="Contact" />
+            </ListItemButton>
+            <ListItemButton component={RouterLink} to="/partners">
+              <ListItemText primary="Partners" />
+            </ListItemButton>
+            <ListItemButton component={RouterLink} to="/faq">
+              <ListItemText primary="FAQ" />
             </ListItemButton>
           </List>
         </Box>
