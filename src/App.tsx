@@ -10,7 +10,6 @@ import HomePage from "./pages/HomePage";
 import BandsPage from "./pages/BandsPage";
 import TicketsPage from "./pages/TicketsPage";
 import ContactPage from "./pages/ContactPage";
-import { ImageOutlined } from "@mui/icons-material";
 import FAQPage from "./pages/FAQPage";
 import PartnersPage from "./pages/PartnersPage";
 const App: React.FC = () => {
