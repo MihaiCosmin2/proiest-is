@@ -27,3 +27,5 @@ dist-ssr
 .env
 db/init.sql
 parole.txt
+
+./backend/app/__pycahce_
