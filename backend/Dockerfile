@@ -1,4 +1,9 @@
 FROM python:3.11-slim
+# Install system tools for debugging
+
+RUN apt-get update && \
+    apt-get install -y curl iputils-ping && \
+    rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 

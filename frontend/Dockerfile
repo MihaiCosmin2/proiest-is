@@ -2,6 +2,10 @@
 
 FROM node:20-alpine AS build
 
+# Install system tools for debugging - remove when deploying
+# Install debugging tools in Alpine
+RUN apk update && apk add curl iputils
+
 WORKDIR /app
 
 #dependencies and install
