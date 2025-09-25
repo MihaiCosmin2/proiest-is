@@ -23,15 +23,9 @@ services:
     build:
       context: ./frontend
     container_name: frontend
-    environment:
-      VIRTUAL_HOST: ${FRONTEND_HOST}
-      VIRTUAL_PORT: 80
-    ports:
-      - "3000:80"
+    command: sh -c "cp -r /usr/share/nginx/html/* /export && sleep infinity"
     volumes:
-      - ./frontend/dist:/usr/share/nginx/htm
-    depends_on:
-      - backend
+      - /var/www/html:/export
     networks:
       - proxy-tier
 

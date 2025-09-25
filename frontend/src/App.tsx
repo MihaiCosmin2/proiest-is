@@ -12,6 +12,10 @@ import TicketsPage from "./pages/TicketsPage";
 import ContactPage from "./pages/ContactPage";
 import FAQPage from "./pages/FAQPage";
 import PartnersPage from "./pages/PartnersPage";
+import Register from "./pages/Register";
+import Login from "./pages/Login";
+
+
 const App: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -60,6 +64,9 @@ const App: React.FC = () => {
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/partners" element={<PartnersPage />} />
         <Route path="/faq" element={<FAQPage />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/login" element={<Login />} />
+
       </Routes>
 
       <Footer />

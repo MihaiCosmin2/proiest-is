@@ -4,3 +4,7 @@ sqlalchemy
 pydantic
 python-multipart
 python-dotenv
+passlib[bcrypt]
+python-jose
+email-validator
+pymysql
