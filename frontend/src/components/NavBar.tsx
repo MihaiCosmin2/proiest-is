@@ -86,7 +86,7 @@ const NavBar: React.FC<{ onScroll?: (id: string) => void }> = ({
               FAQ
             </Button>
             {isLoggedIn ? (
-              <Button color="inherit" onClick={logout}>
+              <Button color="inherit" onClick={() => { logout(); navigate("/login"); }}>
                 Logout
               </Button>
             ) : (
@@ -154,9 +154,10 @@ const NavBar: React.FC<{ onScroll?: (id: string) => void }> = ({
               <ListItemText primary="FAQ" />
             </ListItemButton>
             {isLoggedIn ? (
-              <ListItemButton onClick={logout}>
+              <ListItemButton onClick={() => { logout(); navigate("/login"); }}>
                 <ListItemText primary="Logout" />
               </ListItemButton>
+
             ) : (
               <>
                 <ListItemButton component={RouterLink} to="/register">

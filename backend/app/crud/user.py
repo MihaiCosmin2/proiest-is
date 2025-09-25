@@ -5,7 +5,7 @@ from app.models.user import User
 from app.schemas.user import UserCreate
 from app.auth.auth import hash_password
 
-def get_user_by_email(db: Session, email: str) -> Optional[User]:
+def get_user_by_email(db: Session, email: str):
     return db.query(User).filter(User.email == email).first()
 
 def create_user(db: Session, user: UserCreate) -> User:

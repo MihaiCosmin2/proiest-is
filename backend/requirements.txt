@@ -8,3 +8,6 @@ passlib[bcrypt]
 python-jose
 email-validator
 pymysql
+pyyaml 
+ua-parser 
+user-agents
