@@ -37,11 +37,17 @@ const NavBar: React.FC<{ onScroll?: (id: string) => void }> = ({
     }
   };
 
-    // const handleLogout = () => {
-    //   localStorage.removeItem("access_token");
-    //   setIsLoggedIn(false);
-    //   navigate("/login");
-    // };
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/logout", { method: "POST", credentials: "include" });
+    } catch (e) {
+      console.error("Logout request failed", e);
+    } finally {
+      logout();       // always clear frontend state
+      navigate("/");
+    }
+  };
+
 
   const close = () => setOpen(false);
   const openDrawer = () => setOpen(true);
@@ -86,7 +92,7 @@ const NavBar: React.FC<{ onScroll?: (id: string) => void }> = ({
               FAQ
             </Button>
             {isLoggedIn ? (
-              <Button color="inherit" onClick={() => { logout(); navigate("/login"); }}>
+              <Button color="inherit" onClick={ handleLogout }>
                 Logout
               </Button>
             ) : (
@@ -154,7 +160,7 @@ const NavBar: React.FC<{ onScroll?: (id: string) => void }> = ({
               <ListItemText primary="FAQ" />
             </ListItemButton>
             {isLoggedIn ? (
-              <ListItemButton onClick={() => { logout(); navigate("/login"); }}>
+              <ListItemButton onClick={handleLogout}>
                 <ListItemText primary="Logout" />
               </ListItemButton>
 

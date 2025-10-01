@@ -9,7 +9,6 @@ def get_user_by_email(db: Session, email: str):
     return db.query(User).filter(User.email == email).first()
 
 def create_user(db: Session, user: UserCreate) -> User:
-    hashed_pw = hash_password(user.password)
     db_user = User(
         email=user.email,
         username=user.username,

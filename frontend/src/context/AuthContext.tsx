@@ -11,75 +11,85 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const [accessToken, setAccessToken] = useState<string | null>(null);
-    const isLoggedIn = !!accessToken;
+  const [accessToken, setAccessTokenState] = useState<string | null>(null);
+  const isLoggedIn = !!accessToken;
 
-    const logout = () => {
-        setAccessToken(null);
-        // later: call backend /logout to clear cookie
-    };
+  // wrapper so we always persist to localStorage
+  const setAccessToken = (token: string | null) => {
+    setAccessTokenState(token);
+    if (token) {
+      localStorage.setItem("access_token", token);
+    } else {
+      localStorage.removeItem("access_token");
+    }
+  };
 
-    const refreshToken = async (): Promise<string | null> => {
-        try {
-            const res = await fetch("/api/refresh", {
-            method: "POST",
-            credentials: "include", // 🔑 send cookies
-            });
-            if (res.ok) {
-            const data = await res.json();
-            setAccessToken(data.access_token);
-            return data.access_token; // ✅ return token
-            } else {
-            logout();
-            return null;
-            }
-        } catch (err) {
-            console.error("Refresh failed:", err);
-            logout();
-            return null;
-        }
-    };
+  const logout = () => {
+    setAccessToken(null);
+    // later: call backend /logout to clear cookie
+  };
 
+  const refreshToken = async (): Promise<string | null> => {
+    try {
+      const res = await fetch("/api/refresh", {
+        method: "POST",
+        credentials: "include", // 🔑 send cookies
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setAccessToken(data.access_token);
+        return data.access_token;
+      } else {
+        logout();
+        return null;
+      }
+    } catch (err) {
+      console.error("Refresh failed:", err);
+      logout();
+      return null;
+    }
+  };
 
-    // Refresh token on app load
-    useEffect(() => {
-        const saved = localStorage.getItem("access_token");
-        if (saved) {
-            setAccessToken(saved);
-        } else {
-            refreshToken();
-        }
+  // Refresh token on app load
+  useEffect(() => {
+    const saved = localStorage.getItem("access_token");
+    if (saved) {
+      setAccessToken(saved);
+    }
+    else if (document.cookie.includes("refresh_token")) {
+        refreshToken();
+    }
 
-        // proactive refresh every 10 minutes
-        const interval = setInterval(() => {
-            refreshToken();
-        }, 10 * 60 * 1000);
+    // proactive refresh every 10 minutes
+    const interval = setInterval(() => {
+      refreshToken();
+    }, 10 * 60 * 1000);
 
-        return () => clearInterval(interval);
-        }, []);
+    return () => clearInterval(interval);
+  }, []);
 
-    // 🔑 fetch wrapper with automatic retry after 401
-    const authFetch = async (input: RequestInfo, init?: RequestInit) => {
+  // 🔑 fetch wrapper with automatic retry after 401
+  const authFetch = async (input: RequestInfo, init?: RequestInit) => {
     const headers = new Headers(init?.headers || {});
     if (accessToken) {
-        headers.set("Authorization", `Bearer ${accessToken}`);
+      headers.set("Authorization", `Bearer ${accessToken}`);
     }
 
     const res = await fetch(input, { ...init, headers });
 
     if (res.status === 401) {
-        // try refreshing once
-        const refreshed = await refreshToken();
-        if (refreshed) {
-            headers.set("Authorization", `Bearer ${refreshed}`);
-            return fetch(input, { ...init, headers });
-        } else {
-            logout();
-        }
+      // try refreshing once
+      const refreshed = await refreshToken();
+      if (refreshed) {
+        headers.set("Authorization", `Bearer ${refreshed}`);
+        return fetch(input, { ...init, headers });
+      } else {
+        logout();
+      }
     }
 
     return res;
-    };
+  };
 
   return (
     <AuthContext.Provider value={{ accessToken, setAccessToken, logout, isLoggedIn, authFetch }}>

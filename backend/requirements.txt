@@ -4,10 +4,12 @@ sqlalchemy
 pydantic
 python-multipart
 python-dotenv
-passlib[bcrypt]
+passlib[bcrypt]==1.7.4
+bcrypt==4.0.1
 python-jose
 email-validator
 pymysql
 pyyaml 
 ua-parser 
 user-agents
+httpx

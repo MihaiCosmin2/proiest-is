@@ -13,6 +13,6 @@ class User(Base):
     hashed_password = Column(String(255), nullable=False)
     is_verified = Column(Boolean, default=False)
     role = Column(String(50), default="user")
-
+    
     refresh_tokens = relationship("RefreshToken", back_populates="user", cascade="all, delete-orphan")
 

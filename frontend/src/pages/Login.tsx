@@ -2,11 +2,13 @@ import React, { useState } from "react";
 import { Box, Button, TextField, Typography, Paper } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import ReCaptcha from "../components/ReCaptcha";
 
 const Login: React.FC = () => {
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const { setAccessToken } = useAuth(); // 🔑 update access token in context
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -16,7 +18,12 @@ const Login: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-
+    
+    if (!captchaToken) {
+      alert("Please verify you are not a robot.");
+      return;
+    }
+    
     try {
       const body = new URLSearchParams();
       body.append("username", formData.email);
@@ -24,7 +31,10 @@ const Login: React.FC = () => {
 
       const res = await fetch("/api/login", {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        headers: { 
+          "Content-Type": "application/x-www-form-urlencoded", 
+          "X-Captcha-Token": captchaToken
+        },
         body,
         credentials: "include", // 🔑 refresh cookie comes from backend
       });
@@ -69,12 +79,22 @@ const Login: React.FC = () => {
             onChange={handleChange}
             required
           />
+          <Box sx={{ mt: 2, mb: 2 }}>
+            <ReCaptcha onChange={(token) => setCaptchaToken(token)} />
+          </Box>
           {error && (
             <Typography color="error" variant="body2" sx={{ mt: 1 }}>
               {error}
             </Typography>
           )}
-          <Button type="submit" variant="contained" color="primary" fullWidth sx={{ mt: 2 }}>
+          <Button
+            type="submit"
+            variant="contained"
+            color="primary"
+            fullWidth
+            sx={{ mt: 2 }}
+            disabled={!captchaToken} // ✅ only enabled if captcha solved
+          >
             Login
           </Button>
         </form>
