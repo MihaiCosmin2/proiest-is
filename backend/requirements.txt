@@ -15,3 +15,4 @@ user-agents
 httpx
 fastapi-mail
 firebase
+firebase-admin
