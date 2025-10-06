@@ -13,3 +13,5 @@ pyyaml
 ua-parser 
 user-agents
 httpx
+fastapi-mail
+firebase

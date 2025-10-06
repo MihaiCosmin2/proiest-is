@@ -93,7 +93,7 @@ const Login: React.FC = () => {
             color="primary"
             fullWidth
             sx={{ mt: 2 }}
-            disabled={!captchaToken} // ✅ only enabled if captcha solved
+            disabled={!captchaToken} //only enabled if captcha solved
           >
             Login
           </Button>
