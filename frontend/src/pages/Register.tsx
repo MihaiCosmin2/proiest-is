@@ -1,4 +1,3 @@
-// src/pages/Register.tsx
 import React, { useState } from "react";
 import {
   Box,
@@ -12,6 +11,14 @@ import {
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import { useNavigate } from "react-router-dom";
 import ReCaptcha from "../components/ReCaptcha";
+import { auth, db } from "../firebase/config";
+import {
+  createUserWithEmailAndPassword,
+  updateProfile,
+  getIdToken,
+  sendEmailVerification,
+} from "firebase/auth";
+import { doc, setDoc } from "firebase/firestore";
 
 export default function Register() {
   const navigate = useNavigate();
@@ -24,6 +31,7 @@ export default function Register() {
   });
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) =>
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -38,20 +46,61 @@ export default function Register() {
     }
 
     try {
-      const response = await fetch("/api/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+      setLoading(true);
+
+      // 🔹 Create user in Firebase Auth
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        formData.email,
+        formData.password
+      );
+      const user = userCredential.user;
+
+      // 🔹 Send email verification
+      await sendEmailVerification(user);
+
+      // 🔹 Update Firebase display name
+      await updateProfile(user, {
+        displayName: formData.username,
       });
 
-      if (response.ok) {
-        navigate("/login");
-      } else {
-        const err = await response.json();
-        setError(err.detail || "Registration failed");
-      }
-    } catch {
-      setError("Network error");
+      // 🔹 Save user info in Firestore
+      await setDoc(doc(db, "users", user.uid), {
+        uid: user.uid,
+        email: formData.email,
+        username: formData.username,
+        first_name: formData.first_name,
+        last_name: formData.last_name,
+        createdAt: new Date().toISOString(),
+        emailVerified: false,
+      });
+
+      // 🔹 Optionally sync to FastAPI backend
+      const idToken = await getIdToken(user);
+      await fetch("/api/register/firebase", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Captcha-Token": captchaToken,
+        },
+        body: JSON.stringify({
+          token: idToken,
+          username: formData.username,
+          first_name: formData.first_name,
+          last_name: formData.last_name,
+        }),
+      });
+
+      // 🔹 Notify and redirect
+      alert(
+        "A verification email has been sent to your inbox. Please verify your email before logging in."
+      );
+      navigate("/login");
+    } catch (err: any) {
+      console.error("Registration error:", err);
+      setError(err.message || "Registration failed");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -126,9 +175,9 @@ export default function Register() {
               fullWidth
               variant="contained"
               sx={{ mt: 2 }}
-              disabled={!captchaToken} // ✅ disable until captcha solved
+              disabled={!captchaToken || loading}
             >
-              Register
+              {loading ? "Creating..." : "Register"}
             </Button>
           </Box>
         </Box>

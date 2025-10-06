@@ -3,13 +3,15 @@ import { Box, Button, TextField, Typography, Paper } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import ReCaptcha from "../components/ReCaptcha";
+import { signInWithEmailAndPassword } from "firebase/auth";
+import { auth } from "../firebase/config";
 
 const Login: React.FC = () => {
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [error, setError] = useState<string | null>(null);
-  const navigate = useNavigate();
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const { setAccessToken } = useAuth(); // 🔑 update access token in context
+  const navigate = useNavigate();
+  const { setAccessToken } = useAuth();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -18,37 +20,51 @@ const Login: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    
+
     if (!captchaToken) {
-      alert("Please verify you are not a robot.");
+      setError("Please verify you are not a robot.");
       return;
     }
-    
-    try {
-      const body = new URLSearchParams();
-      body.append("username", formData.email);
-      body.append("password", formData.password);
 
-      const res = await fetch("/api/login", {
+    try {
+      // 🔐 Sign in with Firebase
+      const userCredential = await signInWithEmailAndPassword(
+        auth,
+        formData.email,
+        formData.password
+      );
+      const user = userCredential.user;
+
+      // 🚫 Block login if email not verified
+      if (!user.emailVerified) {
+        setError("Please verify your email before logging in.");
+        return;
+      }
+
+      // 🔑 Get Firebase ID token
+      const idToken = await user.getIdToken();
+
+      // 🔄 Send token to backend for verification / sync
+      const res = await fetch("/api/login/firebase", {
         method: "POST",
-        headers: { 
-          "Content-Type": "application/x-www-form-urlencoded", 
-          "X-Captcha-Token": captchaToken
+        headers: {
+          "Content-Type": "application/json",
+          "X-Captcha-Token": captchaToken,
         },
-        body,
-        credentials: "include", // 🔑 refresh cookie comes from backend
+        body: JSON.stringify({ idToken }),
+        credentials: "include", // allow backend cookies if needed
       });
 
       if (res.ok) {
-        const data = await res.json();
-        setAccessToken(data.access_token); // 🔑 save access token in context
-        navigate("/"); // redirect to home (or dashboard)
+        setAccessToken(idToken); // store Firebase JWT in context
+        navigate("/"); // ✅ redirect after successful login
       } else {
         const err = await res.json();
-        setError(err.detail || "Login failed");
+        setError(err.detail || "Login failed on backend");
       }
-    } catch (err) {
-      setError("Network error");
+    } catch (err: any) {
+      console.error("Login error:", err);
+      setError("Invalid credentials or network error");
     }
   };
 
@@ -93,10 +109,19 @@ const Login: React.FC = () => {
             color="primary"
             fullWidth
             sx={{ mt: 2 }}
-            disabled={!captchaToken} //only enabled if captcha solved
+            disabled={!captchaToken}
           >
             Login
           </Button>
+          <Typography
+            variant="body2"
+            color="primary"
+            sx={{ mt: 2, cursor: "pointer", textAlign: "center" }}
+            onClick={() => navigate("/forgot-password")}
+          >
+            Forgot your password?
+          </Typography>
+
         </form>
       </Paper>
     </Box>

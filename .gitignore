@@ -31,3 +31,4 @@ to_do.txt
 ./backend/app/__pycahce_
 
 frontend/src/firebase/config.ts
+backend/app/firebase_service_account.json
