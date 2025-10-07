@@ -15,10 +15,10 @@ import { auth, db } from "../firebase/config";
 import {
   createUserWithEmailAndPassword,
   updateProfile,
-  getIdToken,
   sendEmailVerification,
 } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore";
+import { apiFetch } from "../utils/apiClient";
 
 export default function Register() {
   const navigate = useNavigate();
@@ -48,7 +48,7 @@ export default function Register() {
     try {
       setLoading(true);
 
-      // 🔹 Create user in Firebase Auth
+      // 🔹 Create user in Firebase
       const userCredential = await createUserWithEmailAndPassword(
         auth,
         formData.email,
@@ -56,13 +56,11 @@ export default function Register() {
       );
       const user = userCredential.user;
 
-      // 🔹 Send email verification
+      // 🔹 Send verification email
       await sendEmailVerification(user);
 
       // 🔹 Update Firebase display name
-      await updateProfile(user, {
-        displayName: formData.username,
-      });
+      await updateProfile(user, { displayName: formData.username });
 
       // 🔹 Save user info in Firestore
       await setDoc(doc(db, "users", user.uid), {
@@ -75,26 +73,24 @@ export default function Register() {
         emailVerified: false,
       });
 
-      // 🔹 Optionally sync to FastAPI backend
-      const idToken = await getIdToken(user);
-      await fetch("/api/register/firebase", {
+      // 🔹 Sync to FastAPI backend using apiFetch (auto header handling)
+      await apiFetch("/api/auth/register/firebase", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Captcha-Token": captchaToken,
-        },
         body: JSON.stringify({
-          token: idToken,
           username: formData.username,
           first_name: formData.first_name,
           last_name: formData.last_name,
         }),
+        headers: {
+          "X-Captcha-Token": captchaToken,
+        },
       });
 
-      // 🔹 Notify and redirect
+      // Notify user
       alert(
         "A verification email has been sent to your inbox. Please verify your email before logging in."
       );
+      await auth.signOut();
       navigate("/login");
     } catch (err: any) {
       console.error("Registration error:", err);

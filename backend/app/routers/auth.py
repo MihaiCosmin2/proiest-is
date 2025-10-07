@@ -4,7 +4,6 @@ from app.database import get_db
 from app.schemas.user import UserCreate, UserOut
 from app.crud.user import create_user, get_user_by_email
 from fastapi.security import OAuth2PasswordRequestForm, OAuth2PasswordBearer
-from fastapi import status
 from app.auth.auth import verify_password, create_access_token, create_refresh_token
 from app.utils.security import parse_device_from_user_agent, verify_recaptcha, create_email_token, verify_email_token
 from fastapi.responses import JSONResponse
@@ -14,13 +13,13 @@ from user_agents import parse
 from fastapi import Cookie
 from app.auth.auth import get_current_user
 #from app.utils.mailer import send_confirmation_email
-from app.auth.firebase_verify import verify_firebase_token
+from app.auth.firebase_verify import get_current_firebase_user, verify_firebase_token
 from app.models.user import User
 from app.firebase_admin import auth
+from app.models.ticket import Ticket, TicketStatus
 
 
-router = APIRouter()
-
+router = APIRouter(prefix="/api/auth", tags=["Auth"])
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/login")
 
 #old register, using local
@@ -37,17 +36,15 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/login")
 #     token = create_email_token(db, user)
 #     background_tasks.add_task(send_confirmation_email, new_user.email, token)
 #     return new_user
-
 @router.post("/register/firebase")
-async def register_firebase_user(request: Request, db: Session = Depends(get_db)):
+async def register_firebase_user(
+    user_data: dict = Depends(get_current_firebase_user),
+    request: Request = None,
+    db: Session = Depends(get_db)
+):
     data = await request.json()
-    id_token = data.get("token")
+    email = user_data["email"]
 
-    # verify token with Firebase Admin SDK
-    decoded = auth.verify_id_token(id_token)
-    email = decoded["email"]
-
-    # check if exists locally, else create
     user = db.query(User).filter_by(email=email).first()
     if not user:
         user = User(
@@ -59,7 +56,6 @@ async def register_firebase_user(request: Request, db: Session = Depends(get_db)
         db.add(user)
         db.commit()
     return {"message": "User synced successfully"}
-
 
 #old login, using local jwt
 # @router.post("/login")
@@ -174,36 +170,40 @@ async def register_firebase_user(request: Request, db: Session = Depends(get_db)
 
 #     return response
 
-
 @router.post("/login/firebase")
-async def firebase_login(request: Request, db: Session = Depends(get_db)):
-    """Verify Firebase token and register user if not exists locally."""
-    body = await request.json()
-    id_token = body.get("idToken")
+async def firebase_login(
+    user_data: dict = Depends(get_current_firebase_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Logs in a Firebase-authenticated user.
+    Verifies the JWT from Authorization header and ensures user exists locally.
+    """
+    email = user_data.get("email")
+    firebase_uid = user_data.get("uid")
 
-    if not id_token:
-        raise HTTPException(status_code=400, detail="Missing ID token")
+    if not email or not firebase_uid:
+        raise HTTPException(status_code=400, detail="Invalid Firebase token payload")
 
-    user_info = await verify_firebase_token(id_token)
-    if not user_info:
-        raise HTTPException(status_code=401, detail="Invalid token")
-
-    email = user_info.get("email")
-    firebase_uid = user_info.get("uid")
-
-    # optional: sync user with your local DB
-    db_user = db.query(User).filter(User.email == email).first()
-    if not db_user:
-        db_user = User(email=email, firebase_uid=firebase_uid)
-        db.add(db_user)
+    # Ensure user exists in the local database
+    user = db.query(User).filter(User.email == email).first()
+    if not user:
+        user = User(email=email, firebase_uid=firebase_uid)
+        db.add(user)
         db.commit()
 
-    return {"message": "User verified", "email": email, "uid": firebase_uid}
+    return {
+        "message": "Login successful",
+        "email": email,
+        "uid": firebase_uid,
+    }
+
 
 @router.get("/profile")
-async def get_profile(user_data: dict = Depends(verify_firebase_token)):
+async def get_profile(user_data: dict = Depends(get_current_firebase_user)):
+    """Protected route – only accessible to valid Firebase users."""
     return {
         "uid": user_data["uid"],
         "email": user_data.get("email"),
-        "message": "Firebase-authenticated access successful ✅"
+        "message": "Firebase-authenticated access successful ✅",
     }

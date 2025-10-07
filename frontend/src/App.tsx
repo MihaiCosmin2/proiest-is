@@ -15,6 +15,7 @@ import PartnersPage from "./pages/PartnersPage";
 import Register from "./pages/Register";
 import Login from "./pages/Login";
 import ForgotPassword from "./pages/ForgotPassword";
+import Profile from "./pages/Profile";
 
 import { useEffect } from "react";
 import { auth, db } from "./firebase/config.ts";
@@ -78,6 +79,7 @@ const App: React.FC = () => {
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/profile" element={<Profile />} />
       </Routes>
 
       <Footer />

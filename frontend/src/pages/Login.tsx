@@ -5,11 +5,13 @@ import { useAuth } from "../context/AuthContext";
 import ReCaptcha from "../components/ReCaptcha";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../firebase/config";
+import { apiFetch } from "../utils/apiClient";
 
 const Login: React.FC = () => {
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [error, setError] = useState<string | null>(null);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { setAccessToken } = useAuth();
 
@@ -27,7 +29,9 @@ const Login: React.FC = () => {
     }
 
     try {
-      // 🔐 Sign in with Firebase
+      setLoading(true);
+
+      // 1️⃣ Login with Firebase Auth
       const userCredential = await signInWithEmailAndPassword(
         auth,
         formData.email,
@@ -35,36 +39,33 @@ const Login: React.FC = () => {
       );
       const user = userCredential.user;
 
-      // 🚫 Block login if email not verified
+      // 2️⃣ Require verified email
       if (!user.emailVerified) {
         setError("Please verify your email before logging in.");
         return;
       }
 
-      // 🔑 Get Firebase ID token
-      const idToken = await user.getIdToken();
+      // 3️⃣ Get fresh Firebase ID token
+      const idToken = await user.getIdToken(true);
 
-      // 🔄 Send token to backend for verification / sync
-      const res = await fetch("/api/login/firebase", {
+      // 4️⃣ Call backend to sync/verify user
+      const data = await apiFetch("/api/auth/login/firebase", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Captcha-Token": captchaToken,
-        },
-        body: JSON.stringify({ idToken }),
-        credentials: "include", // allow backend cookies if needed
+        headers: { "X-Captcha-Token": captchaToken },
       });
 
-      if (res.ok) {
-        setAccessToken(idToken); // store Firebase JWT in context
-        navigate("/"); // ✅ redirect after successful login
-      } else {
-        const err = await res.json();
-        setError(err.detail || "Login failed on backend");
-      }
+      console.log("✅ Backend verified:", data);
+
+      // 5️⃣ Store token (optional, for client state)
+      setAccessToken(idToken);
+
+      // 6️⃣ Navigate home
+      navigate("/");
     } catch (err: any) {
       console.error("Login error:", err);
-      setError("Invalid credentials or network error");
+      setError(err.message || "Login failed. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -95,24 +96,28 @@ const Login: React.FC = () => {
             onChange={handleChange}
             required
           />
+
           <Box sx={{ mt: 2, mb: 2 }}>
             <ReCaptcha onChange={(token) => setCaptchaToken(token)} />
           </Box>
+
           {error && (
             <Typography color="error" variant="body2" sx={{ mt: 1 }}>
               {error}
             </Typography>
           )}
+
           <Button
             type="submit"
             variant="contained"
             color="primary"
             fullWidth
             sx={{ mt: 2 }}
-            disabled={!captchaToken}
+            disabled={!captchaToken || loading}
           >
-            Login
+            {loading ? "Logging in..." : "Login"}
           </Button>
+
           <Typography
             variant="body2"
             color="primary"
@@ -121,7 +126,6 @@ const Login: React.FC = () => {
           >
             Forgot your password?
           </Typography>
-
         </form>
       </Paper>
     </Box>

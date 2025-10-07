@@ -15,6 +15,7 @@ import {
 import { Link as RouterLink, useLocation, useNavigate } from "react-router-dom";
 import MenuIcon from "@mui/icons-material/Menu";
 import { useAuth } from "../context/AuthContext";
+import { logoutUser } from "../firebase/auth.ts";
 
 const NavBar: React.FC<{ onScroll?: (id: string) => void }> = ({
   onScroll,
@@ -38,14 +39,9 @@ const NavBar: React.FC<{ onScroll?: (id: string) => void }> = ({
   };
 
   const handleLogout = async () => {
-    try {
-      await fetch("/api/logout", { method: "POST", credentials: "include" });
-    } catch (e) {
-      console.error("Logout request failed", e);
-    } finally {
-      logout();       // always clear frontend state
-      navigate("/");
-    }
+    await logoutUser();
+    logout();
+    navigate("/login");
   };
 
 
@@ -91,6 +87,12 @@ const NavBar: React.FC<{ onScroll?: (id: string) => void }> = ({
             <Button color="inherit" component={RouterLink} to="/faq">
               FAQ
             </Button>
+            {isLoggedIn && (
+              <Button color="inherit" component={RouterLink} to="/profile">
+                Profile
+              </Button>
+            )}
+
             {isLoggedIn ? (
               <Button color="inherit" onClick={ handleLogout }>
                 Logout
@@ -159,6 +161,12 @@ const NavBar: React.FC<{ onScroll?: (id: string) => void }> = ({
             <ListItemButton component={RouterLink} to="/faq">
               <ListItemText primary="FAQ" />
             </ListItemButton>
+            {isLoggedIn && (
+              <ListItemButton component={RouterLink} to="/profile">
+                <ListItemText primary="Profile" />
+              </ListItemButton>
+            )}
+
             {isLoggedIn ? (
               <ListItemButton onClick={handleLogout}>
                 <ListItemText primary="Logout" />
