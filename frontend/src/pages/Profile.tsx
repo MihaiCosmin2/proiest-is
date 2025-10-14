@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Avatar,
   Box,
@@ -24,11 +24,19 @@ import {
 import { doc, getDoc, updateDoc } from "firebase/firestore";
 import { logoutUser } from "../firebase/auth";
 import { useNavigate } from "react-router-dom";
-import { apiFetch } from "../utils/apiClient";
+import { apiFetch } from "../api/apiClient"; 
+
+interface Ticket {
+  id: number;
+  ticket_code: string;
+  ticket_type: string;
+  status: string;
+  purchase_date: string;
+}
 
 export default function Profile() {
   const [user, setUser] = useState<any>(null);
-  const [tickets, setTickets] = useState<any[]>([]);
+  const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const navigate = useNavigate();
@@ -58,14 +66,14 @@ export default function Profile() {
             });
           }
 
-          // 🔹 Securely fetch verified backend profile (JWT checked)
+          // 🔹 Backend profile verification
           const profileRes = await apiFetch("/api/auth/profile");
           if (profileRes.ok) {
             const profileData = await profileRes.json();
             console.log("Backend verified profile:", profileData);
           }
 
-          // 🔹 Fetch user tickets securely
+          // 🔹 Fetch user tickets securely from backend
           const ticketRes = await apiFetch("/api/tickets/me");
           if (ticketRes.ok) {
             const userTickets = await ticketRes.json();
@@ -92,12 +100,10 @@ export default function Profile() {
   const handleSave = async () => {
     if (!user) return;
     try {
-      // 🔹 Update Firebase account
       await updateProfile(user, { displayName: formData.username });
       if (formData.email !== user.email) await updateEmail(user, formData.email);
       if (formData.password) await updatePassword(user, formData.password);
 
-      // 🔹 Update Firestore document
       await updateDoc(doc(db, "users", user.uid), {
         username: formData.username,
         first_name: formData.first_name,
@@ -105,7 +111,6 @@ export default function Profile() {
         email: formData.email,
       });
 
-      // 🔹 Optionally sync to backend (securely)
       await apiFetch("/api/auth/register/firebase", {
         method: "POST",
         body: JSON.stringify({
@@ -140,7 +145,7 @@ export default function Profile() {
     );
 
   return (
-    <Container maxWidth="sm">
+    <Container maxWidth="md">
       <Paper sx={{ p: 4, mt: 10, borderRadius: 3 }}>
         <Box display="flex" flexDirection="column" alignItems="center">
           <Avatar sx={{ bgcolor: "secondary.main", mb: 2, width: 56, height: 56 }}>
@@ -210,19 +215,45 @@ export default function Profile() {
             )}
           </Box>
 
-          <Divider sx={{ my: 3, width: "100%" }} />
+          <Divider sx={{ my: 4, width: "100%" }} />
 
           <Typography variant="h6" gutterBottom>
             My Tickets
           </Typography>
+
           {tickets.length > 0 ? (
             <List>
-              {tickets.map((t, i) => (
-                <ListItem key={i}>
+              {tickets.map((t) => (
+                <ListItem key={t.ticket_code} sx={{ flexDirection: "column", alignItems: "center" }}>
                   <ListItemText
-                    primary={t.event_name}
-                    secondary={`Date: ${t.date}`}
+                    primary={t.ticket_type}
+                    secondary={`Status: ${t.status} • Purchased: ${new Date(t.purchase_date).toLocaleDateString()}`}
+                    sx={{ textAlign: "center" }}
                   />
+                  <Box sx={{ textAlign: "center", mt: 1 }}>
+                    <img
+                      src={`/api/tickets/${t.ticket_code}/qr`}
+                      alt={`QR code for ${t.ticket_type}`}
+                      width="160"
+                      height="160"
+                      style={{
+                        border: "1px solid #ccc",
+                        borderRadius: "8px",
+                        background: "#fff",
+                      }}
+                    />
+                    <Box>
+                      <Button
+                        size="small"
+                        sx={{ mt: 1 }}
+                        href={`/api/tickets/${t.ticket_code}/qr`}
+                        download={`${t.ticket_code}.png`}
+                      >
+                        Download QR
+                      </Button>
+                    </Box>
+                  </Box>
+                  <Divider sx={{ my: 2, width: "80%" }} />
                 </ListItem>
               ))}
             </List>
@@ -232,7 +263,7 @@ export default function Profile() {
             </Typography>
           )}
 
-          <Divider sx={{ my: 3, width: "100%" }} />
+          <Divider sx={{ my: 4, width: "100%" }} />
 
           <Button
             variant="outlined"

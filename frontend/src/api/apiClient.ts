@@ -3,10 +3,10 @@ import { auth } from "../firebase/config";
 /**
  * apiFetch - Secure wrapper for fetch() with Firebase ID token support.
  *
- * ✅ Automatically attaches Firebase ID token (JWT) in Authorization header.
- * ✅ Auto-refreshes expired tokens.
- * ✅ Handles unauthorized responses (401/403) by logging out.
- * ✅ Returns parsed JSON automatically, or throws detailed error.
+ * Automatically attaches Firebase ID token (JWT) in Authorization header.
+ * Auto-refreshes expired tokens.
+ * Handles unauthorized responses (401/403) by logging out.
+ * Returns parsed JSON automatically, or throws detailed error.
  */
 export async function apiFetch<T = any>(
   url: string,
@@ -34,7 +34,7 @@ export async function apiFetch<T = any>(
 
   // Handle unauthorized responses globally
   if (response.status === 401 || response.status === 403) {
-    console.warn("⚠️ Token expired or unauthorized — logging out...");
+    console.warn("Token expired or unauthorized — logging out...");
     await auth.signOut();
     window.location.href = "/login";
     throw new Error("Unauthorized or expired token");

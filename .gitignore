@@ -28,6 +28,7 @@ dist-ssr
 db/init.sql
 parole.txt
 to_do.txt
+cookies.txt
 ./backend/app/__pycahce_
 
 frontend/src/firebase/config.ts

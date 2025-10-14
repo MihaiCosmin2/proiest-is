@@ -5,7 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import ReCaptcha from "../components/ReCaptcha";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../firebase/config";
-import { apiFetch } from "../utils/apiClient";
+import { apiFetch } from "../api/apiClient";
 
 const Login: React.FC = () => {
   const [formData, setFormData] = useState({ email: "", password: "" });

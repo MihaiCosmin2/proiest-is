@@ -1,56 +1,99 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Response
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.crud import ticket as crud_ticket
-from app.schemas.ticket import TicketCreate, TicketOut, TicketUpdate
+from app.schemas.ticket import TicketCreate, TicketOut
 from app.auth.firebase_verify import get_current_firebase_user
+from app.utils.mailer import send_ticket_email
+from app.utils.qr import generate_qr_bytes
+from app.models.ticket import Ticket
 from app.models.user import User
 
 router = APIRouter(prefix="/api/tickets", tags=["Tickets"])
 
 
-@router.post("/", response_model=TicketOut)
+# Create ticket (development mock purchase)
+@router.post("/create", response_model=TicketOut)
 def create_ticket(
     ticket_data: TicketCreate,
-    current_user=Depends(get_current_firebase_user),
-    db: Session = Depends(get_db),
+    user_data: dict = Depends(get_current_firebase_user),
+    db: Session = Depends(get_db)
 ):
-    ticket = crud_ticket.create_ticket(db, user_id=current_user.id, ticket_data=ticket_data)
-    return ticket
+    """
+    Mock ticket creation for testing (without payment).
+    Uses Firebase UID as foreign key.
+    """
+    firebase_uid = user_data.get("uid")
+    if not firebase_uid:
+        raise HTTPException(status_code=400, detail="Missing Firebase UID")
+
+    ticket =  crud_ticket.create_ticket(db, firebase_uid, ticket_data)
+    return TicketOut.from_orm(ticket)  # ✅ converts ORM to dict
 
 
+# Get all tickets for current Firebase user
 @router.get("/me", response_model=list[TicketOut])
 def get_my_tickets(
     user_data: dict = Depends(get_current_firebase_user),
     db: Session = Depends(get_db)
 ):
-    user = db.query(User).filter_by(email=user_data["email"]).first()
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found in database")
+    firebase_uid = user_data.get("uid")
+    if not firebase_uid:
+        raise HTTPException(status_code=400, detail="Missing Firebase UID")
 
-    return crud_ticket.get_user_tickets(db, user_id=user.user_id)
+    tickets = crud_ticket.get_user_tickets(db, firebase_uid=firebase_uid)
+    return [TicketOut.from_orm(ticket) for ticket in tickets]
 
-@router.patch("/{ticket_id}", response_model=TicketOut)
-def update_ticket(
-    ticket_id: int,
-    update_data: TicketUpdate,
-    current_user=Depends(get_current_firebase_user),
-    db: Session = Depends(get_db),
+
+# Verify and mark ticket as used (dev only)
+@router.post("/verify/{ticket_code}")
+def verify_ticket(ticket_code: str, db: Session = Depends(get_db)):
+    ticket = crud_ticket.get_ticket_by_code(db, ticket_code)
+    if not ticket:
+        raise HTTPException(status_code=404, detail="Invalid ticket code")
+    if ticket.status == "used":
+        raise HTTPException(status_code=400, detail="Ticket already used")
+
+    updated = crud_ticket.mark_ticket_used(db, ticket_code)
+    return {"message": "Ticket verified and marked as used", "ticket_code": updated.ticket_code}
+
+
+# Mock payment confirmation (dev only)
+@router.post("/confirm-payment/{ticket_code}")
+async def confirm_ticket_payment(
+    ticket_code: str,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db)
 ):
-    ticket = crud_ticket.get_ticket(db, ticket_id)
-    if not ticket or ticket.user_id != current_user.id:
+    ticket = crud_ticket.confirm_ticket_payment(db, ticket_code)
+    if not ticket:
         raise HTTPException(status_code=404, detail="Ticket not found")
-    return crud_ticket.update_ticket(db, ticket_id, update_data)
+
+    user = db.query(User).filter_by(firebase_uid=ticket.firebase_uid).first()
+    if not user or not user.email:
+        raise HTTPException(status_code=400, detail="User email not found")
+
+    # Send email asynchronously
+    background_tasks.add_task(
+        send_ticket_email,
+        user.email,  # 🔹 We'll modify mailer soon to resolve by UID → email
+        ticket.ticket_code,
+        ticket.event_name,
+    )
+
+    return {"message": "Payment confirmed and ticket emailed", "ticket_code": ticket.ticket_code}
 
 
-@router.delete("/{ticket_id}")
-def delete_ticket(
-    ticket_id: int,
-    current_user=Depends(get_current_firebase_user),
-    db: Session = Depends(get_db),
-):
-    ticket = crud_ticket.get_ticket(db, ticket_id)
-    if not ticket or ticket.user_id != current_user.id:
+# Serve QR code as PNG image
+@router.get("/{ticket_code}/qr")
+def get_ticket_qr(ticket_code: str, db: Session = Depends(get_db)):
+    """
+    Return a QR code image (PNG) for the given ticket.
+    ⚠️ Open in dev mode — secure later for staff or ticket owner only.
+    """
+    ticket = db.query(Ticket).filter_by(ticket_code=ticket_code).first()
+    if not ticket:
         raise HTTPException(status_code=404, detail="Ticket not found")
-    crud_ticket.delete_ticket(db, ticket_id)
-    return {"detail": "Ticket deleted"}
+
+    qr_bytes = generate_qr_bytes(ticket.ticket_code)
+    return Response(content=qr_bytes, media_type="image/png")

@@ -18,7 +18,7 @@ import {
   sendEmailVerification,
 } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore";
-import { apiFetch } from "../utils/apiClient";
+import { apiFetch } from "../api/apiClient";
 
 export default function Register() {
   const navigate = useNavigate();
