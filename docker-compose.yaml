@@ -1,0 +1,36 @@
+version: "3.9"
+
+services:
+
+  backend:
+    build:
+      context: ./backend
+    container_name: backend
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      VIRTUAL_HOST: ${BACKEND_HOST}
+      VIRTUAL_PORT: 8000
+    expose:
+      - "8000"
+    ports:
+      - "8000:8000"
+    networks:
+      - proxy-tier
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: frontend
+    command: sh -c "cp -r /usr/share/nginx/html/* /export && sleep infinity"
+    volumes:
+      - /var/www/html:/export
+    networks:
+      - proxy-tier
+
+
+
+networks:
+  proxy-tier:
+

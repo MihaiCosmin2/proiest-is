@@ -14,6 +14,8 @@ import {
 } from "@mui/material";
 import { Link as RouterLink, useLocation, useNavigate } from "react-router-dom";
 import MenuIcon from "@mui/icons-material/Menu";
+import { useAuth } from "../context/AuthContext";
+import { logoutUser } from "../firebase/auth.ts";
 
 const NavBar: React.FC<{ onScroll?: (id: string) => void }> = ({
   onScroll,
@@ -21,6 +23,7 @@ const NavBar: React.FC<{ onScroll?: (id: string) => void }> = ({
   const [open, setOpen] = React.useState(false);
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { isLoggedIn, logout } = useAuth();
 
   // Close drawer when route changes
   React.useEffect(() => {
@@ -34,6 +37,13 @@ const NavBar: React.FC<{ onScroll?: (id: string) => void }> = ({
       onScroll?.(id);
     }
   };
+
+  const handleLogout = async () => {
+    await logoutUser();
+    logout();
+    navigate("/login");
+  };
+
 
   const close = () => setOpen(false);
   const openDrawer = () => setOpen(true);
@@ -77,6 +87,26 @@ const NavBar: React.FC<{ onScroll?: (id: string) => void }> = ({
             <Button color="inherit" component={RouterLink} to="/faq">
               FAQ
             </Button>
+            {isLoggedIn && (
+              <Button color="inherit" component={RouterLink} to="/profile">
+                Profile
+              </Button>
+            )}
+
+            {isLoggedIn ? (
+              <Button color="inherit" onClick={ handleLogout }>
+                Logout
+              </Button>
+            ) : (
+              <>
+                <Button color="inherit" component={RouterLink} to="/register">
+                  Register
+                </Button>
+                <Button color="inherit" component={RouterLink} to="/login">
+                  Login
+                </Button>
+              </>
+            )}
           </Box>
 
           {/* Mobile hamburger */}
@@ -131,6 +161,29 @@ const NavBar: React.FC<{ onScroll?: (id: string) => void }> = ({
             <ListItemButton component={RouterLink} to="/faq">
               <ListItemText primary="FAQ" />
             </ListItemButton>
+            {isLoggedIn && (
+              <ListItemButton component={RouterLink} to="/profile">
+                <ListItemText primary="Profile" />
+              </ListItemButton>
+            )}
+
+            {isLoggedIn ? (
+              <ListItemButton onClick={handleLogout}>
+                <ListItemText primary="Logout" />
+              </ListItemButton>
+
+            ) : (
+              <>
+                <ListItemButton component={RouterLink} to="/register">
+                  <ListItemText primary="Register" />
+                </ListItemButton>
+                <ListItemButton component={RouterLink} to="/login">
+                  <ListItemText primary="Login" />
+                </ListItemButton>
+              </>
+            )}
+
+
           </List>
         </Box>
       </Drawer>

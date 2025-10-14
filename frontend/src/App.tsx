@@ -12,6 +12,15 @@ import TicketsPage from "./pages/TicketsPage";
 import ContactPage from "./pages/ContactPage";
 import FAQPage from "./pages/FAQPage";
 import PartnersPage from "./pages/PartnersPage";
+import Register from "./pages/Register";
+import Login from "./pages/Login";
+import ForgotPassword from "./pages/ForgotPassword";
+import Profile from "./pages/Profile";
+
+import { useEffect } from "react";
+import { auth, db } from "./firebase/config.ts";
+
+
 const App: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -21,6 +30,13 @@ const App: React.FC = () => {
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: "smooth" });
   };
+
+  useEffect(() => {
+    console.log("Firebase initialized!");
+    console.log("Auth app name:", auth.app.name);
+    console.log("Firestore app name:", db.app.name);
+  }, []);
+
 
   // After navigating to "/", scroll to the requested section (passed via state)
   React.useEffect(() => {
@@ -60,6 +76,10 @@ const App: React.FC = () => {
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/partners" element={<PartnersPage />} />
         <Route path="/faq" element={<FAQPage />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/profile" element={<Profile />} />
       </Routes>
 
       <Footer />

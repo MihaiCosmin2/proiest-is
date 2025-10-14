@@ -5,13 +5,16 @@ import { CssBaseline, ThemeProvider } from "@mui/material";
 import theme from "./theme";
 import { BrowserRouter } from "react-router-dom";
 import "./index.css";
+import { AuthProvider } from "./context/AuthContext";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <BrowserRouter>
-        <App />
+          <AuthProvider>
+            <App />
+          </AuthProvider>
       </BrowserRouter>
     </ThemeProvider>
   </React.StrictMode>

@@ -22,3 +22,14 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+
+.env
+db/init.sql
+parole.txt
+to_do.txt
+cookies.txt
+./backend/app/__pycahce_
+
+frontend/src/firebase/config.ts
+backend/app/firebase_service_account.json
