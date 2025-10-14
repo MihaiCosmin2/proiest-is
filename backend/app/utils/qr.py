@@ -4,7 +4,7 @@ from io import BytesIO
 import base64
 
 def generate_qr_bytes(ticket_code: str) -> bytes:
-    """Generate a QR code PNG image (raw bytes) for the given ticket code."""
+    """Generate QR PNG bytes from a ticket code."""
     qr = qrcode.QRCode(
         version=1,
         box_size=10,
