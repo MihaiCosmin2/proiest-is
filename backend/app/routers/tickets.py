@@ -11,6 +11,7 @@ from app.models.user import User
 
 router = APIRouter(prefix="/api/tickets", tags=["Tickets"])
 
+#backend/app/routers/tickets.py
 
 # Create ticket (development mock purchase)
 @router.post("/create", response_model=TicketOut)
@@ -42,6 +43,7 @@ def get_my_tickets(
         raise HTTPException(status_code=400, detail="Missing Firebase UID")
 
     tickets = crud_ticket.get_user_tickets(db, firebase_uid=firebase_uid)
+    print("DEBUG:", type(tickets), tickets)
     return [TicketOut.from_orm(ticket) for ticket in tickets]
 
 
@@ -78,7 +80,7 @@ async def confirm_ticket_payment(
         send_ticket_email,
         user.email,  # 🔹 We'll modify mailer soon to resolve by UID → email
         ticket.ticket_code,
-        ticket.event_name,
+        ticket.event_name
     )
 
     return {"message": "Payment confirmed and ticket emailed", "ticket_code": ticket.ticket_code}
@@ -97,3 +99,5 @@ def get_ticket_qr(ticket_code: str, db: Session = Depends(get_db)):
 
     qr_bytes = generate_qr_bytes(ticket.ticket_code)
     return Response(content=qr_bytes, media_type="image/png")
+
+

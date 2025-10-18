@@ -11,7 +11,6 @@ import {
   CircularProgress,
   List,
   ListItem,
-  ListItemText,
 } from "@mui/material";
 import AccountCircleIcon from "@mui/icons-material/AccountCircle";
 import { auth, db } from "../firebase/config";
@@ -28,8 +27,9 @@ import { apiFetch } from "../api/apiClient";
 
 interface Ticket {
   id: number;
-  ticket_code: string;
+  event_name: string;
   ticket_type: string;
+  ticket_code: string;
   status: string;
   purchase_date: string;
 }
@@ -224,13 +224,31 @@ export default function Profile() {
           {tickets.length > 0 ? (
             <List>
               {tickets.map((t) => (
-                <ListItem key={t.ticket_code} sx={{ flexDirection: "column", alignItems: "center" }}>
-                  <ListItemText
-                    primary={t.ticket_type}
-                    secondary={`Status: ${t.status} • Purchased: ${new Date(t.purchase_date).toLocaleDateString()}`}
-                    sx={{ textAlign: "center" }}
-                  />
-                  <Box sx={{ textAlign: "center", mt: 1 }}>
+                <ListItem
+                  key={t.ticket_code}
+                  sx={{
+                    flexDirection: "column",
+                    alignItems: "center",
+                    border: "1px solid #ddd",
+                    borderRadius: 2,
+                    mb: 2,
+                    p: 2,
+                  }}
+                >
+                  <Typography variant="h6" color="primary">
+                    {t.event_name}
+                  </Typography>
+                  <Typography variant="body1">
+                    {t.ticket_type} — {t.status.toUpperCase()}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    Purchased: {new Date(t.purchase_date).toLocaleString()}
+                  </Typography>
+                  <Typography variant="body2" sx={{ mt: 1 }}>
+                    Ticket Code: <b>{t.ticket_code}</b>
+                  </Typography>
+
+                  <Box sx={{ textAlign: "center", mt: 2 }}>
                     <img
                       src={`/api/tickets/${t.ticket_code}/qr`}
                       alt={`QR code for ${t.ticket_type}`}
@@ -253,7 +271,6 @@ export default function Profile() {
                       </Button>
                     </Box>
                   </Box>
-                  <Divider sx={{ my: 2, width: "80%" }} />
                 </ListItem>
               ))}
             </List>
@@ -262,6 +279,7 @@ export default function Profile() {
               You have no tickets yet.
             </Typography>
           )}
+
 
           <Divider sx={{ my: 4, width: "100%" }} />
 
